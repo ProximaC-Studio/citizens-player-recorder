@@ -10,6 +10,10 @@ cpr_smoke:
         - define base <server.worlds.first.spawn_location.with_yaw[90]>
         - create player CPRSmokeTest <[base]> save:created
         - define actor <entry[created].created_npc>
+        - if <[actor].entity_type> != PLAYER:
+            - narrate "CPR smoke FAIL. Player NPC entity type was not recognized."
+            - remove <[actor]>
+            - stop
         - define eq <proc[cpr_equipment].context[<[actor]>]>
         - define frames <list>
         - repeat 20:

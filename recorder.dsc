@@ -1,4 +1,4 @@
-# Citizens Player Recorder 1.0.0
+# Citizens Player Recorder 1.0.1
 # Configuration is read when a recording or playback starts.
 cpr_settings:
     type: data
@@ -120,7 +120,8 @@ cpr_command:
             - if !<[actor].is_spawned>:
                 - narrate "<&c>The selected NPC must be spawned."
                 - stop
-            - if <[actor].type> != PLAYER:
+            - # NPCTag.type resolves to the Denizen object type (NPC).
+            - if <[actor].entity_type> != PLAYER:
                 - narrate "<&c>The selected NPC must be a player-type NPC."
                 - stop
         - if <[sub]> == random:
