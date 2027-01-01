@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.9.0
+
+- Add polar bear standing state recording and playback.
+
 ## 1.8.0
 
 - Add fox sitting, crouching, sleeping, leaping, interested and faceplant states via the bridge recording and playback.

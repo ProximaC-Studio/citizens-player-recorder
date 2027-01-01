@@ -1,5 +1,5 @@
 name: CitizensRecorderStates
-version: 1.8.0
+version: 1.9.0
 main: studio.proximac.cprstate.RecorderStates
 api-version: '1.21'
 description: Entity state bridge for Citizens Player Recorder
