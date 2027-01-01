@@ -186,6 +186,14 @@ public final class RecorderStates extends JavaPlugin {
                 }
             }
         }
+        else if (entity instanceof Fox fox) {
+            put(state, "sitting", fox.isSitting());
+            put(state, "crouching", fox.isCrouching());
+            put(state, "sleeping", fox.isSleeping());
+            put(state, "leaping", fox.isLeaping());
+            put(state, "interested", fox.isInterested());
+            put(state, "faceplanted", fox.isFaceplanted());
+        }
         else {
             throw new IllegalArgumentException("unsupported entity");
         }
@@ -250,6 +258,17 @@ public final class RecorderStates extends JavaPlugin {
             items.forEach(equipment::setItem);
             if ("MAIN".equals(swing)) zombie.swingMainHand();
             if ("OFF".equals(swing)) zombie.swingOffHand();
+        }
+        else if (entity instanceof Fox fox) {
+            boolean sitting = bool(state, "sitting"), crouching = bool(state, "crouching");
+            boolean sleeping = bool(state, "sleeping"), leaping = bool(state, "leaping");
+            boolean interested = bool(state, "interested"), faceplanted = bool(state, "faceplanted");
+            if (fox.isSitting() != sitting) fox.setSitting(sitting);
+            if (fox.isCrouching() != crouching) fox.setCrouching(crouching);
+            if (fox.isSleeping() != sleeping) fox.setSleeping(sleeping);
+            if (fox.isLeaping() != leaping) fox.setLeaping(leaping);
+            if (fox.isInterested() != interested) fox.setInterested(interested);
+            if (fox.isFaceplanted() != faceplanted) fox.setFaceplanted(faceplanted);
         }
         else {
             throw new IllegalArgumentException("unsupported entity");

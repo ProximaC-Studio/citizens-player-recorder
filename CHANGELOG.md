@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.8.0
+
+- Add fox sitting, crouching, sleeping, leaping, interested and faceplant states via the bridge recording and playback.
+
 ## 1.7.0
 
 - Add zombie age, raised arms, equipment and swing frames when available recording and playback.

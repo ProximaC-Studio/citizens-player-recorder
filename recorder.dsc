@@ -6,6 +6,7 @@ cpr_settings:
     randomize_loops: true
     bridge_types:
         - SHEEP
+        - FOX
         - ZOMBIE
         - BEE
         - PANDA

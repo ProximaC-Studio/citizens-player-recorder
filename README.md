@@ -79,6 +79,10 @@ Animal recordings capture wolf and cat sitting, plus fox sitting, crouching and 
 
 - Zombie age, raised arms, equipment and swing frames when available.
 
+## Additional bridge states
+
+- Fox sitting, crouching, sleeping, leaping, interested and faceplant states via the bridge.
+
 ## Permissions
 
 | Permission | Access |
