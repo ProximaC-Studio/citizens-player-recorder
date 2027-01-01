@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.5.0
+
+- Add panda sitting, rolling, sneezing, lying on its back and eating recording and playback.
+
 ## 1.4.0
 
 - Add parrot color and sitting recording and playback.

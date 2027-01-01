@@ -67,6 +67,10 @@ Animal recordings capture wolf and cat sitting, plus fox sitting, crouching and 
 
 - Parrot color and sitting.
 
+## Additional bridge states
+
+- Panda sitting, rolling, sneezing, lying on its back and eating.
+
 ## Permissions
 
 | Permission | Access |

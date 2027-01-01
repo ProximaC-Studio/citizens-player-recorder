@@ -132,6 +132,13 @@ public final class RecorderStates extends JavaPlugin {
             put(state, "color", parrot.getVariant().name());
             put(state, "sitting", parrot.isSitting());
         }
+        else if (entity instanceof Panda panda) {
+            put(state, "sitting", panda.isSitting());
+            put(state, "rolling", panda.isRolling());
+            put(state, "sneezing", panda.isSneezing());
+            put(state, "on_back", panda.isOnBack());
+            put(state, "eating", panda.isEating());
+        }
         else {
             throw new IllegalArgumentException("unsupported entity");
         }
@@ -162,6 +169,15 @@ public final class RecorderStates extends JavaPlugin {
             boolean sitting = bool(state, "sitting");
             parrot.setVariant(color);
             if (parrot.isSitting() != sitting) parrot.setSitting(sitting);
+        }
+        else if (entity instanceof Panda panda) {
+            boolean sitting = bool(state, "sitting"), rolling = bool(state, "rolling");
+            boolean sneezing = bool(state, "sneezing"), back = bool(state, "on_back"), eating = bool(state, "eating");
+            if (panda.isSitting() != sitting) panda.setSitting(sitting);
+            if (panda.isRolling() != rolling) panda.setRolling(rolling);
+            if (panda.isSneezing() != sneezing) panda.setSneezing(sneezing);
+            if (panda.isOnBack() != back) panda.setOnBack(back);
+            if (panda.isEating() != eating) panda.setEating(eating);
         }
         else {
             throw new IllegalArgumentException("unsupported entity");
