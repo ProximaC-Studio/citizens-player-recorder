@@ -34,3 +34,14 @@ An isolated Paper 26.1.2 build 74 server with Citizens build 4268 and Denizen 1.
 A clean restart also preserved a synthetic recording and restored its looping NPC after the NPC's chunk was loaded. The test confirmed the assignment remained present while the chunk was unloaded.
 
 Live player capture, permission enforcement, client-visible rendering and 20–50 NPC performance still require the in-game acceptance checks above.
+
+## Animal NPC smoke test
+
+On an isolated Paper server with Citizens and Denizen, load `recorder.dsc` and
+`tests/animals.dsc`, then run `ex run cpr_animal_smoke instantly` from the
+console. The harness creates and removes temporary wolf and fox NPCs, checks
+sitting and fox crouching, and checks playback and restoration. Inspect the
+console for Denizen errors. Also manually record and replay a moving fox and
+cat with `/record startnpc <name>`, `/record stop` and `/record play <name>`.
+Verify that a mismatched NPC type is rejected and existing player recordings
+still work. Test with your intended server version because fox NBT is version-sensitive.
