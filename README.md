@@ -8,22 +8,16 @@ Record player actions or selected animal NPCs with Denizen, then replay them on 
 - Citizens 2.0.44 build 4268 and Denizen 1.3.5 build 7316-DEV were used for that test.
 - No additional plugins or client mods are required.
 
-## State bridge
-
-Install the optional `citizens-recorder-states-<version>.jar` from the same
-release in `plugins/` to record the additional mobs and their poses. It requires
-Java 21+ and a compatible Paper server. Citizens and Denizen remain required.
-Restart the server after installing the bridge, then reload `recorder.dsc`.
-Fox, wolf and cat recordings from 1.1.0 can still use the legacy backend.
-
 ## Installation
 
-1. Download `recorder.dsc` from the release or repository.
-2. Place it in `plugins/Denizen/scripts/`.
-3. Run `/denizen reload scripts` or `/ex reload`.
-4. Check the console for Denizen errors.
+1. Download `recorder.dsc` and `citizens-recorder-states-<version>.jar` from the same release.
+2. Place the JAR in `plugins/` and the script in `plugins/Denizen/scripts/`.
+3. Install Citizens and Denizen on Paper, then restart the server. Remove older versions of the bridge JAR first.
+4. Check the console for errors. After script-only edits, use `/denizen reload scripts`.
 
-To try it, run `/record start intro`, perform your actions, and run `/record stop`. Select a spawned player NPC with `/npc select <id>`, then run `/record loop intro`.
+Use 1.11.1 or later for the Denizen integration fix. The bridge requires Java 21+ and a compatible Paper server. Player recordings and the legacy wolf, cat and fox backend can work without the bridge. The bridge is required for the additional mob states below.
+
+To try player recording, run `/record start intro`, perform your actions, and run `/record stop`. Select a spawned player NPC with `/npc select <id>`, then run `/record play intro`.
 
 ## Commands
 
@@ -57,43 +51,23 @@ Names are case-insensitive and contain 1–32 letters, digits, underscores or hy
 
 The recorder samples the selected NPC itself. Changing your selection after starting does not change the source. It saves the path relative to the source's initial position and facing, so the destination can start elsewhere. Stop competing navigation or AI on the playback NPC if it fights the recorded path.
 
-Animal recordings capture wolf and cat sitting, plus fox sitting, crouching and sleeping. With the state bridge, sheep recordings also capture color and sheared state. Standing is represented by the absence of the corresponding pose. Fox poses use Minecraft's entity NBT fields, which are version-sensitive. The legacy backend does not capture brief pounce, interested or faceplant flags. Natural AI can change poses between samples. Test on your server version before filming.
+## Supported NPC states
 
-## Additional bridge states
+| NPC | Captured states |
+| --- | --- |
+| Wolf, cat | Sitting via the legacy backend |
+| Sheep | Color, sheared |
+| Horse | Color, style, saddle, rearing, eating |
+| Parrot | Color, sitting |
+| Panda | Sitting, rolling, sneezing, on back, eating |
+| Bee | Anger, stung, nectar |
+| Zombie | Baby, raised arms, equipment, swing frames when available |
+| Fox | Sitting, crouching, sleeping, leaping, interested, faceplant |
+| Polar bear | Standing |
+| Pig | Saddle |
+| Camel | Sitting, dashing |
 
-- Horse color, style, saddle, rearing and eating.
-
-## Additional bridge states
-
-- Parrot color and sitting.
-
-## Additional bridge states
-
-- Panda sitting, rolling, sneezing, lying on its back and eating.
-
-## Additional bridge states
-
-- Bee anger, stung and nectar states; flight follows the recorded path.
-
-## Additional bridge states
-
-- Zombie age, raised arms, equipment and swing frames when available.
-
-## Additional bridge states
-
-- Fox sitting, crouching, sleeping, leaping, interested and faceplant states via the bridge.
-
-## Additional bridge states
-
-- Polar bear standing state.
-
-## Additional bridge states
-
-- Pig saddle state.
-
-## Additional bridge states
-
-- Camel sitting and dashing states.
+Standing is represented by the absence of the corresponding pose where applicable. The legacy fox backend captures sitting, crouching and sleeping through version-sensitive NBT. The bridge captures the additional fox states. Some poses are controlled by Minecraft AI and may change between samples. Stop competing navigation or AI on the playback NPC and test on your server version before filming.
 
 ## Permissions
 

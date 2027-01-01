@@ -3,7 +3,7 @@ plugins {
 }
 
 group = 'studio.proximac'
-version = '1.11.0'
+version = '1.11.1'
 
 repositories {
     mavenCentral()
@@ -12,6 +12,9 @@ repositories {
 
 dependencies {
     compileOnly 'io.papermc.paper:paper-api:1.21.1-R0.1-SNAPSHOT'
+    // Supply matching Denizen and Citizens plugin JARs when building.
+    compileOnly files(System.getenv('DENIZEN_JAR') ?: 'libs/denizen.jar')
+    compileOnly files(System.getenv('CITIZENS_JAR') ?: 'libs/citizens.jar')
 }
 
 java {

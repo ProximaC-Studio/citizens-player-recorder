@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.11.1
+
+- Fix state capture and playback for Citizens NPCs by accessing their live entities through Denizen.
+- Add isolated server tests for state roundtrips, playback and restoration across all bridge-supported mobs.
+
 ## 1.11.0
 
 - Add camel sitting and dashing states recording and playback.

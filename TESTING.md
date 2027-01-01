@@ -48,9 +48,11 @@ still work. Test with your intended server version because fox NBT is version-se
 
 ## Paper state bridge
 
-Build with `gradle -p bridge build` using JDK 21. The bridge compiles against
-Paper 1.21.1 API. Alternatively, `bridge/build.sh` accepts
-`PAPER_API_CLASSPATH` with the Paper API and its dependencies.
+Build with `gradle -p bridge build` using JDK 21. Set `DENIZEN_JAR` and
+`CITIZENS_JAR` to the matching plugin JAR paths. The bridge compiles against
+Paper 1.21.1 API. Alternatively, `bridge/build.sh 1.11.1` accepts
+`PAPER_API_CLASSPATH` containing the Paper API, its dependencies, and the
+Denizen and Citizens JARs.
 
 Run the included codec check with the same classpath:
 
@@ -63,3 +65,16 @@ On an isolated Paper server, install the bridge, Citizens, Denizen and
 Replay on another sheep and verify the states and restoration on
 `/record stopnpc`. Check the console for errors. Repeat on the intended Paper
 version before production use.
+
+## All bridge states
+
+On a disposable Paper server, install the matching bridge, Citizens, Denizen,
+and `recorder.dsc`. Copy `tests/bridge.dsc` into the Denizen scripts directory
+and reload scripts. Run `ex run cpr_bridge_test instantly` from the console.
+Expect ten `CPRTEST OK` lines and `CPRTEST COMPLETE failures=0`. Remove the
+test script and reload afterward.
+
+The 1.11.1 test passed on Paper 26.1.2 build 74, Citizens 2.0.44 build 4268
+and Denizen 1.3.5 build 7316. It checks state roundtrips, synthetic path
+playback and restoration. Client-visible animation and real NPC AI behavior
+still need manual verification on the target server.

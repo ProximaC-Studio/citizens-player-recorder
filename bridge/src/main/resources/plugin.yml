@@ -1,12 +1,6 @@
 name: CitizensRecorderStates
-version: 1.11.0
+version: 1.11.1
 main: studio.proximac.cprstate.RecorderStates
 api-version: '1.21'
+depend: [Citizens, Denizen]
 description: Entity state bridge for Citizens Player Recorder
-commands:
-  cprstate:
-    description: Read and apply recorder entity states from the server
-    permission: cprstate.bridge
-permissions:
-  cprstate.bridge:
-    default: op

@@ -8,63 +8,51 @@ import java.io.IOException;
 import java.util.Base64;
 import java.util.Map;
 import java.util.TreeMap;
-import java.util.UUID;
 import org.bukkit.Bukkit;
 import org.bukkit.DyeColor;
-import org.bukkit.command.Command;
-import org.bukkit.command.CommandSender;
 import org.bukkit.entity.Entity;
-import org.bukkit.entity.Player;
 import org.bukkit.Material;
 import org.bukkit.entity.*;
 import org.bukkit.inventory.EquipmentSlot;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.plugin.java.JavaPlugin;
+import com.denizenscript.denizen.objects.NPCTag;
+import com.denizenscript.denizencore.objects.core.ElementTag;
 
 public final class RecorderStates extends JavaPlugin {
     private static final String PREFIX = "CPR1_";
 
     @Override
-    public boolean onCommand(CommandSender sender, Command command, String label, String[] args) {
-        // Denizen calls this command as the server. Never accept player input here.
-        if (sender instanceof Player) {
-            sender.sendMessage("This command is for the server.");
-            return true;
-        }
-        try {
-            if (args.length == 1 && args[0].equalsIgnoreCase("version")) {
-                sender.sendMessage("CPRB1");
-                return true;
+    public void onEnable() {
+        // Citizens NPC entities are not necessarily discoverable through Bukkit.getEntity.
+        // Register directly on Denizen's NPC tag processor to use its live entity handle.
+        NPCTag.tagProcessor.registerTag(ElementTag.class, "cpr_state", (attribute, npc) -> {
+            try {
+                Entity entity = npc.getEntity();
+                if (entity == null || !entity.isValid() || entity.isDead()) return null;
+                return new ElementTag(encode(read(entity)));
             }
-            if (args.length < 2) {
-                sender.sendMessage("CPRERROR usage");
-                return true;
+            catch (RuntimeException | IOException ex) {
+                getLogger().warning("Could not read NPC " + npc.getId() + ": " + ex.getMessage());
+                return null;
             }
-            Entity entity = Bukkit.getEntity(UUID.fromString(args[1]));
-            if (entity == null || !entity.isValid() || entity.isDead()) {
-                sender.sendMessage("CPRERROR entity");
-                return true;
-            }
-            if (args[0].equalsIgnoreCase("read") && args.length == 2) {
-                sender.sendMessage(encode(read(entity)));
-            }
-            else if (args[0].equalsIgnoreCase("apply") && args.length == 3) {
-                Map<String, String> state = decode(args[2]);
+        });
+        NPCTag.tagProcessor.registerMechanism("cpr_state", false, ElementTag.class, (npc, mechanism, input) -> {
+            try {
+                Entity entity = npc.getEntity();
+                if (entity == null || !entity.isValid() || entity.isDead()) {
+                    throw new IllegalArgumentException("NPC is not spawned");
+                }
+                Map<String, String> state = decode(input.asString());
                 if (!entity.getType().name().equals(state.get("type"))) {
                     throw new IllegalArgumentException("type");
                 }
                 apply(entity, state);
-                sender.sendMessage("CPROK");
             }
-            else {
-                sender.sendMessage("CPRERROR usage");
+            catch (RuntimeException | IOException ex) {
+                mechanism.echoError("Recorder state could not be applied: " + ex.getMessage());
             }
-        }
-        catch (RuntimeException | IOException ex) {
-            sender.sendMessage("CPRERROR invalid-state");
-            getLogger().warning("State command failed: " + ex.getMessage());
-        }
-        return true;
+        });
     }
 
     static String encode(Map<String, String> state) throws IOException {

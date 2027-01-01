@@ -83,9 +83,9 @@ cpr_command:
                 - narrate "<&c>This NPC type is not supported."
                 - stop
             - define backend legacy
-            - execute as_server "cprstate version" silent save:cpr_bridge
-            - if <entry[cpr_bridge].output.first||none> == CPRB1:
-                - if <[actor].entity_type> in <script[cpr_settings].data_key[bridge_types]>:
+            - if <[actor].entity_type> in <script[cpr_settings].data_key[bridge_types]>:
+                - define sample <[actor].cpr_state||none>
+                - if <[sample].starts_with[CPR1_]>:
                     - define backend bridge
             - if <[backend]> == legacy && <[actor].entity_type> !in FOX|WOLF|CAT:
                 - narrate "<&c>Install CitizensRecorderStates to record this NPC type."
@@ -182,11 +182,10 @@ cpr_command:
         - if <[sub]> in play|loop|random:
             - define backend <server.flag[cpr_records.<[name]>.state_backend]||legacy>
             - if <[backend]> == bridge:
-                - execute as_server "cprstate read <[actor].uuid>" silent save:cpr_bridge
-                - if !<entry[cpr_bridge].output.first||none>.matches[regex:^CPR1_[A-Za-z0-9_-]+$]:
+                - define bridge_original <[actor].cpr_state||none>
+                - if !<[bridge_original].starts_with[CPR1_]>:
                     - narrate "<&c>CitizensRecorderStates could not read this NPC. Check the bridge installation."
                     - stop
-                - define bridge_original <entry[cpr_bridge].output.first>
             - if <[actor].has_flag[cpr_restore]>:
                 - inject cpr_restore_task
             - if <[actor].has_flag[cpr_assignment]>:
@@ -356,9 +355,8 @@ cpr_npc_capture_task:
             - define pos <[loc].sub[<[origin]>].rotate_around_y[<[angle]>]>
             - define frame <map[pos=<[pos]>;yaw=<[loc].yaw.sub[<[origin].yaw>]>;pitch=<[loc].pitch>]>
             - if <[backend]> == bridge:
-                - execute as_server "cprstate read <[actor].uuid>" silent save:cpr_bridge
-                - define state <entry[cpr_bridge].output.first||none>
-                - if !<[state].matches[regex:^CPR1_[A-Za-z0-9_-]+$]>:
+                - define state <[actor].cpr_state||none>
+                - if !<[state].starts_with[CPR1_]>:
                     - define valid false
                     - while stop
             - else:
@@ -486,11 +484,7 @@ cpr_play_task:
                 - define frame <[frames].get[<[index]>]>
                 - if <[frame].contains[animal]>:
                     - if <[actor].flag[cpr_assignment.state_backend]||legacy> == bridge:
-                        - execute as_server "cprstate apply <[actor].uuid> <[frame].get[animal]>" silent save:cpr_apply
-                        - if <entry[cpr_apply].output.first||none> != CPROK:
-                            - debug error "Animal state bridge failed for NPC <[actor].id>."
-                            - inject cpr_release
-                            - stop
+                        - adjust <[actor]> cpr_state:<[frame].get[animal]>
                     - else:
                         - define state <[frame].get[animal]>
                         - inject cpr_apply_animal_state
@@ -551,7 +545,7 @@ cpr_restore_task:
         - walk <[actor]> stop
         - teleport <[actor]> <[original].get[base]>
         - if <[original].contains[bridge_state]>:
-            - execute as_server "cprstate apply <[actor].uuid> <[original].get[bridge_state]>" silent
+            - adjust <[actor]> cpr_state:<[original].get[bridge_state]>
         - else if <[original].contains[animal]>:
             - define state <[original].get[animal]>
             - inject cpr_apply_animal_state
