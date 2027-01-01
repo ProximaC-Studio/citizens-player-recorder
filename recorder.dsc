@@ -1,4 +1,4 @@
-# Citizens Player Recorder 1.0.1
+# Citizens Player Recorder 1.1.0
 # Configuration is read when a recording or playback starts.
 cpr_settings:
     type: data
@@ -9,7 +9,7 @@ cpr_command:
     type: command
     debug: false
     name: record
-    description: Record player actions and replay them on Citizens NPCs.
+    description: Record player or animal NPC actions and replay them on Citizens NPCs.
     usage: /record help
     permission: recorder.admin;recorder.record;recorder.play;recorder.manage
     tab complete:
@@ -353,7 +353,7 @@ cpr_events:
     debug: false
     events:
         on player animates:
-            - if !<player.has_flag[cpr_capture]>:
+            - if <player.flag[cpr_capture]||none> != recording:
                 - stop
             - if <context.animation> == ARM_SWING:
                 - flag player cpr_main:true
@@ -457,11 +457,12 @@ cpr_play_task:
                     - animate <[actor]> animation:ARM_SWING
                 - if <[frame].get[off]||false>:
                     - animate <[actor]> animation:ARM_SWING_OFFHAND
-                - if <[frame].get[sneak]> != <[actor].is_sneaking>:
-                    - if <[frame].get[sneak]>:
-                        - sneak <[actor]> start
-                    - else:
-                        - sneak <[actor]> stop
+                - if <[frame].contains[sneak]>:
+                    - if <[frame].get[sneak]> != <[actor].is_sneaking>:
+                        - if <[frame].get[sneak]>:
+                            - sneak <[actor]> start
+                        - else:
+                            - sneak <[actor]> stop
                 - define next:++
             - define index <[cursor].round_down.mod[<[count]>].add[1]>
             - define frame <[frames].get[<[index]>]>
