@@ -75,6 +75,10 @@ Animal recordings capture wolf and cat sitting, plus fox sitting, crouching and 
 
 - Bee anger, stung and nectar states; flight follows the recorded path.
 
+## Additional bridge states
+
+- Zombie age, raised arms, equipment and swing frames when available.
+
 ## Permissions
 
 | Permission | Access |

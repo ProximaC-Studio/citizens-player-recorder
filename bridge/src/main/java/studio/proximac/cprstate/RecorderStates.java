@@ -114,6 +114,35 @@ public final class RecorderStates extends JavaPlugin {
         return Boolean.parseBoolean(value);
     }
 
+    private static String itemEncode(ItemStack item) {
+        return item == null || item.getType().isAir() ? "-" : Base64.getEncoder().encodeToString(item.serializeAsBytes());
+    }
+
+    private static ItemStack itemDecode(String value) {
+        return "-".equals(value) ? null : ItemStack.deserializeBytes(Base64.getDecoder().decode(value));
+    }
+
+    // Paper exposes swing playback through Bukkit, but not the current swing frame.
+    // Read the Mojang-mapped fields when available and degrade to raised arms otherwise.
+    private static boolean swingWarning;
+    private static String swing(Zombie zombie) {
+        try {
+            Object handle = zombie.getClass().getMethod("getHandle").invoke(zombie);
+            Class<?> type = handle.getClass();
+            boolean swinging = type.getField("swinging").getBoolean(handle);
+            int time = type.getField("swingTime").getInt(handle);
+            Object hand = type.getField("swingingArm").get(handle);
+            return swinging && time == 0 ? ("OFF_HAND".equals(String.valueOf(hand)) ? "OFF" : "MAIN") : "NONE";
+        }
+        catch (ReflectiveOperationException | RuntimeException ex) {
+            if (!swingWarning) {
+                swingWarning = true;
+                Bukkit.getLogger().warning("Recorder cannot read zombie swing frames on this server build.");
+            }
+            return "NONE";
+        }
+    }
+
     static Map<String, String> read(Entity entity) {
         Map<String, String> state = new TreeMap<>();
         put(state, "type", entity.getType().name());
@@ -143,6 +172,19 @@ public final class RecorderStates extends JavaPlugin {
             put(state, "anger", bee.getAnger());
             put(state, "stung", bee.hasStung());
             put(state, "nectar", bee.hasNectar());
+        }
+        else if (entity instanceof Zombie zombie) {
+            put(state, "baby", zombie.isBaby());
+            put(state, "arms", zombie.isArmsRaised());
+            put(state, "swing", swing(zombie));
+            var equipment = zombie.getEquipment();
+            if (equipment == null) throw new IllegalArgumentException("equipment");
+            for (var slot : EquipmentSlot.values()) {
+                if (slot == EquipmentSlot.HAND || slot == EquipmentSlot.OFF_HAND || slot == EquipmentSlot.FEET
+                        || slot == EquipmentSlot.LEGS || slot == EquipmentSlot.CHEST || slot == EquipmentSlot.HEAD) {
+                    put(state, "item_" + slot.name(), itemEncode(equipment.getItem(slot)));
+                }
+            }
         }
         else {
             throw new IllegalArgumentException("unsupported entity");
@@ -191,6 +233,23 @@ public final class RecorderStates extends JavaPlugin {
             bee.setAnger(anger);
             if (bee.hasStung() != stung) bee.setHasStung(stung);
             if (bee.hasNectar() != nectar) bee.setHasNectar(nectar);
+        }
+        else if (entity instanceof Zombie zombie) {
+            boolean baby = bool(state, "baby"), arms = bool(state, "arms");
+            var equipment = zombie.getEquipment();
+            if (equipment == null) throw new IllegalArgumentException("equipment");
+            Map<EquipmentSlot, ItemStack> items = new java.util.EnumMap<>(EquipmentSlot.class);
+            for (EquipmentSlot slot : new EquipmentSlot[]{EquipmentSlot.HAND, EquipmentSlot.OFF_HAND,
+                    EquipmentSlot.FEET, EquipmentSlot.LEGS, EquipmentSlot.CHEST, EquipmentSlot.HEAD}) {
+                items.put(slot, itemDecode(state.get("item_" + slot.name())));
+            }
+            String swing = state.get("swing");
+            if (!java.util.Set.of("NONE", "MAIN", "OFF").contains(swing)) throw new IllegalArgumentException("swing");
+            if (zombie.isBaby() != baby) zombie.setBaby(baby);
+            if (zombie.isArmsRaised() != arms) zombie.setArmsRaised(arms);
+            items.forEach(equipment::setItem);
+            if ("MAIN".equals(swing)) zombie.swingMainHand();
+            if ("OFF".equals(swing)) zombie.swingOffHand();
         }
         else {
             throw new IllegalArgumentException("unsupported entity");

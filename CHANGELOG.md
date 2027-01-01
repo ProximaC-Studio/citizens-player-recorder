@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.7.0
+
+- Add zombie age, raised arms, equipment and swing frames when available recording and playback.
+
 ## 1.6.0
 
 - Add bee anger, stung and nectar states; flight follows the recorded path recording and playback.
