@@ -15,9 +15,9 @@ cpr_command:
     tab complete:
         - define sub <context.args.first||help>
         - if <context.args.size> <= 1 && !<context.raw_args.ends_with[<&sp>]>:
-            - determine start|stop|cancel|play|loop|random|pause|resume|stopnpc|stopall|list|delete|info|speed|help
+            - determine start|startnpc|stop|cancel|play|loop|random|pause|resume|stopnpc|stopall|list|delete|info|speed|help
         - if <context.args.is_empty>:
-            - determine start|stop|cancel|play|loop|random|pause|resume|stopnpc|stopall|list|delete|info|speed|help
+            - determine start|startnpc|stop|cancel|play|loop|random|pause|resume|stopnpc|stopall|list|delete|info|speed|help
         - if <context.args.size> <= 2 && <[sub]> in play|loop|delete|info:
             - determine <server.flag[cpr_records].keys||<list>>
         - determine <list>
@@ -26,11 +26,11 @@ cpr_command:
             - narrate "This command requires a player."
             - stop
         - define sub <context.args.first.to_lowercase||help>
-        - if <[sub]> !in start|stop|cancel|play|loop|random|pause|resume|stopnpc|stopall|list|delete|info|speed|help:
+        - if <[sub]> !in start|startnpc|stop|cancel|play|loop|random|pause|resume|stopnpc|stopall|list|delete|info|speed|help:
             - narrate "<&c>Unknown subcommand. Use /record help."
             - stop
         - define permission play
-        - if <[sub]> in start|stop|cancel:
+        - if <[sub]> in start|startnpc|stop|cancel:
             - define permission record
         - if <[sub]> in delete|stopall:
             - define permission manage
@@ -40,23 +40,49 @@ cpr_command:
             - narrate "<&c>Missing recorder.<[permission]> permission."
             - stop
         - if <[sub]> == help:
-            - narrate "<&6>Recorder <&7>— /record start <&lt>name<&gt>, stop, cancel"
+            - narrate "<&6>Recorder <&7>— /record start|startnpc <&lt>name<&gt>, stop, cancel"
             - narrate "<&7>/record play|loop <&lt>name<&gt>  /record random"
             - narrate "<&7>/record pause|resume|stopnpc|stopall"
             - narrate "<&7>/record list|delete <&lt>name<&gt>|info <&lt>name<&gt>|speed <&lt>0.25-2<&gt>"
             - stop
-        - if <[sub]> in start|play|loop|delete|info|speed:
+        - if <[sub]> in start|startnpc|play|loop|delete|info|speed:
             - if <context.args.size> != 2:
                 - narrate "<&c>Usage: /record <[sub]> <&lt>value<&gt>"
                 - stop
         - else if <context.args.size> != 1:
             - narrate "<&c>Use /record help for command usage."
             - stop
-        - if <[sub]> in start|play|loop|delete|info:
+        - if <[sub]> in start|startnpc|play|loop|delete|info:
             - define name <context.args.get[2].to_lowercase>
             - if <[name]> !matches regex:^[a-z0-9_-]{1,32}$:
                 - narrate "<&c>Names must contain 1–32 lowercase letters, digits, underscores or hyphens."
                 - stop
+        - if <[sub]> == startnpc:
+            - if <player.has_flag[cpr_capture]>:
+                - narrate "<&c>You are already recording."
+                - stop
+            - define actor <player.selected_npc||null>
+            - if <[actor]> == null:
+                - narrate "<&c>Select a Citizens NPC first with /npc select <&lt>id<&gt>."
+                - stop
+            - if !<[actor].is_spawned>:
+                - narrate "<&c>The selected NPC must be spawned."
+                - stop
+            - if <[actor].entity_type> !in FOX|WOLF|CAT:
+                - narrate "<&c>NPC recording currently supports foxes, wolves and cats."
+                - stop
+            - if <[actor].has_flag[cpr_capture_owner]>:
+                - narrate "<&c>This NPC is already being recorded."
+                - stop
+            - if <server.has_flag[cpr_records.<[name]>]> || <server.has_flag[cpr_reserved.<[name]>]>:
+                - narrate "<&c>That name already exists or is being recorded."
+                - stop
+            - flag server cpr_reserved.<[name]>:<player.uuid>
+            - flag player cpr_capture:npc
+            - flag <[actor]> cpr_capture_owner:<player.uuid>
+            - run cpr_npc_capture_task def.name:<[name]> def.who:<player> def.actor:<[actor]> instantly
+            - narrate "<&a>Recording NPC <[actor].id> as <[name]>. Use /record stop to save."
+            - stop
         - if <[sub]> == start:
             - if <player.has_flag[cpr_capture]>:
                 - narrate "<&c>You are already recording."
@@ -121,13 +147,17 @@ cpr_command:
                 - narrate "<&c>The selected NPC must be spawned."
                 - stop
             - # NPCTag.type resolves to the Denizen object type (NPC).
-            - if <[actor].entity_type> != PLAYER:
-                - narrate "<&c>The selected NPC must be a player-type NPC."
+            - define record_type <server.flag[cpr_records.<[name]>.entity_type]||PLAYER>
+            - if <[actor].entity_type> != <[record_type]>:
+                - narrate "<&c>This recording requires a <[record_type]> NPC."
                 - stop
         - if <[sub]> == random:
-            - define names <server.flag[cpr_records].keys||<list>>
+            - define names <list>
+            - foreach <server.flag[cpr_records].keys||<list>> as:entry:
+                - if <server.flag[cpr_records.<[entry]>.entity_type]||PLAYER> == <[actor].entity_type>:
+                    - define names:->:<[entry]>
             - if <[names].is_empty>:
-                - narrate "<&c>No saved recordings."
+                - narrate "<&c>No recordings match this NPC type."
                 - stop
             - define name <[names].random>
         - if <[sub]> in play|loop|random:
@@ -138,8 +168,11 @@ cpr_command:
             - define looping true
             - if <[sub]> == play:
                 - define looping false
-            - define original <map[base=<[actor].location>;look=<[actor].lookclose>;sneak=<[actor].is_sneaking>]>
-            - define original <[original].with[equipment].as[<proc[cpr_equipment].context[<[actor]>]>]>
+            - define original <map[base=<[actor].location>;look=<[actor].lookclose>]>
+            - if <[record_type]> == PLAYER:
+                - define original <[original].with[sneak].as[<[actor].is_sneaking>].with[equipment].as[<proc[cpr_equipment].context[<[actor]>]>]>
+            - else:
+                - define original <[original].with[animal].as[<proc[cpr_animal_state].context[<[actor]>]>]>
             - define assignment <map[name=<[name]>;loop=<[looping]>;speed=1;paused=false]>
             - define assignment <[assignment].with[original].as[<[original]>]>
             - flag <[actor]> cpr_assignment:<[assignment]>
@@ -230,6 +263,91 @@ cpr_capture_task:
             - flag <[who]> cpr_main:!
             - flag <[who]> cpr_off:!
 
+# Only read the fox fields that describe visible poses. Transient pounce and
+# interested flags are not saved in entity NBT and are not captured here.
+cpr_animal_state:
+    type: procedure
+    debug: false
+    definitions: actor
+    script:
+        - if <[actor].entity_type> == FOX:
+            - define nbt <[actor].all_raw_nbt>
+            - define sitting false
+            - define crouching false
+            - define sleeping false
+            - if <[nbt].get[Sitting]||byte:0> == byte:1:
+                - define sitting true
+            - if <[nbt].get[Crouching]||byte:0> == byte:1:
+                - define crouching true
+            - if <[nbt].get[Sleeping]||byte:0> == byte:1:
+                - define sleeping true
+            - determine <map[sitting=<[sitting]>;crouching=<[crouching]>;sleeping=<[sleeping]>]>
+        - determine <map[sitting=<[actor].sitting>]>
+
+cpr_apply_animal_state:
+    type: task
+    debug: false
+    definitions: actor|state
+    script:
+        - if <[actor].entity_type> == FOX:
+            - define sitting 0
+            - define crouching 0
+            - define sleeping 0
+            - if <[state].get[sitting]>:
+                - define sitting 1
+            - if <[state].get[crouching]>:
+                - define crouching 1
+            - if <[state].get[sleeping]>:
+                - define sleeping 1
+            - define nbt <map[Sitting=byte:<[sitting]>;Crouching=byte:<[crouching]>;Sleeping=byte:<[sleeping]>]>
+            - adjust <[actor]> raw_nbt:<[nbt]>
+        - else if <[actor].entity_type> in WOLF|CAT:
+            - adjust <[actor]> sitting:<[state].get[sitting]>
+
+cpr_npc_capture_task:
+    type: task
+    debug: false
+    definitions: name|who|actor
+    script:
+        - define origin <[actor].location>
+        - define angle <[origin].yaw.to_radians>
+        - define entity_type <[actor].entity_type>
+        - define frames <list>
+        - define previous <map>
+        - define limit <script[cpr_settings].data_key[max_seconds].mul[20]>
+        - define valid true
+        - while <[who].is_online> && <[who].has_flag[cpr_capture]> && <[who].flag[cpr_capture]> == npc && <[frames].size> < <[limit]>:
+            - if !<[actor].is_spawned>:
+                - define valid false
+                - while stop
+            - if <[actor].entity_type> != <[entity_type]> || <[actor].location.world> != <[origin].world>:
+                - define valid false
+                - while stop
+            - define loc <[actor].location>
+            - define pos <[loc].sub[<[origin]>].rotate_around_y[<[angle]>]>
+            - define frame <map[pos=<[pos]>;yaw=<[loc].yaw.sub[<[origin].yaw>]>;pitch=<[loc].pitch>]>
+            - define state <proc[cpr_animal_state].context[<[actor]>]>
+            - if <[state]> != <[previous]>:
+                - define frame <[frame].with[animal].as[<[state]>]>
+                - define previous <[state]>
+            - define frames:->:<[frame]>
+            - wait 1t
+        - define save false
+        - if <[valid]> && <[who].is_online> && <[who].has_flag[cpr_capture]>:
+            - if <[who].flag[cpr_capture]> == finish || <[frames].size> >= <[limit]> && <[who].flag[cpr_capture]> == npc:
+                - define save true
+        - if <[save]> && !<[frames].is_empty>:
+            - define record <map[count=<[frames].size>;author=<[who].name>;version=2;entity_type=<[entity_type]>]>
+            - define record <[record].with[frames].as[<[frames]>]>
+            - flag server cpr_records.<[name]>:<[record]>
+            - narrate "<&a>Saved <[name]> (<[frames].size.div[20]> seconds)." targets:<[who]>
+        - else if <[who].is_online> && !<[valid]>:
+            - narrate "<&c>NPC recording discarded because the NPC despawned, changed type or changed world." targets:<[who]>
+        - flag <[actor]> cpr_capture_owner:!
+        - flag server cpr_reserved.<[name]>:!
+        - if <[who].is_online>:
+            - flag <[who]> cpr_capture:!
+
 cpr_events:
     type: world
     debug: false
@@ -253,6 +371,8 @@ cpr_events:
             - if <context.had_error>:
                 - stop
             - flag server cpr_reserved:!
+            - foreach <server.npcs_flagged[cpr_capture_owner]> as:actor:
+                - flag <[actor]> cpr_capture_owner:!
             - flag server cpr_boot:<util.random_uuid>
             - foreach <server.online_players> as:who:
                 - flag <[who]> cpr_capture:!
@@ -327,6 +447,9 @@ cpr_play_task:
             - while <[next]> <= <[cursor].round_down>:
                 - define index <[next].mod[<[count]>].add[1]>
                 - define frame <[frames].get[<[index]>]>
+                - if <[frame].contains[animal]>:
+                    - define state <[frame].get[animal]>
+                    - inject cpr_apply_animal_state
                 - if <[frame].contains[equipment]>:
                     - define eq <[frame].get[equipment]>
                     - equip <[actor]> hand:<[eq].get[hand]> offhand:<[eq].get[offhand]> head:<[eq].get[head]> chest:<[eq].get[chest]> legs:<[eq].get[legs]> boots:<[eq].get[boots]>
@@ -380,13 +503,17 @@ cpr_restore_task:
     debug: false
     script:
         - define original <[actor].flag[cpr_restore]>
-        - define eq <[original].get[equipment]>
         - walk <[actor]> stop
         - teleport <[actor]> <[original].get[base]>
-        - equip <[actor]> hand:<[eq].get[hand]> offhand:<[eq].get[offhand]> head:<[eq].get[head]> chest:<[eq].get[chest]> legs:<[eq].get[legs]> boots:<[eq].get[boots]>
-        - if <[original].get[sneak]>:
-            - sneak <[actor]> start
+        - if <[original].contains[animal]>:
+            - define state <[original].get[animal]>
+            - inject cpr_apply_animal_state
         - else:
-            - sneak <[actor]> stop
+            - define eq <[original].get[equipment]>
+            - equip <[actor]> hand:<[eq].get[hand]> offhand:<[eq].get[offhand]> head:<[eq].get[head]> chest:<[eq].get[chest]> legs:<[eq].get[legs]> boots:<[eq].get[boots]>
+            - if <[original].get[sneak]>:
+                - sneak <[actor]> start
+            - else:
+                - sneak <[actor]> stop
         - lookclose <[actor]> state:<[original].get[look]>
         - flag <[actor]> cpr_restore:!
