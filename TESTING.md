@@ -45,3 +45,21 @@ console for Denizen errors. Also manually record and replay a moving fox and
 cat with `/record startnpc <name>`, `/record stop` and `/record play <name>`.
 Verify that a mismatched NPC type is rejected and existing player recordings
 still work. Test with your intended server version because fox NBT is version-sensitive.
+
+## Paper state bridge
+
+Build with `gradle -p bridge build` using JDK 21. The bridge compiles against
+Paper 1.21.1 API. Alternatively, `bridge/build.sh` accepts
+`PAPER_API_CLASSPATH` with the Paper API and its dependencies.
+
+Run the included codec check with the same classpath:
+
+```sh
+java -cp "bridge/build/classes:$PAPER_API_CLASSPATH" studio.proximac.cprstate.CodecCheck
+```
+
+On an isolated Paper server, install the bridge, Citizens, Denizen and
+`recorder.dsc`. Record a sheep while changing its color and sheared state.
+Replay on another sheep and verify the states and restoration on
+`/record stopnpc`. Check the console for errors. Repeat on the intended Paper
+version before production use.

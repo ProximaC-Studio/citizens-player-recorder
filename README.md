@@ -8,6 +8,14 @@ Record player actions or selected animal NPCs with Denizen, then replay them on 
 - Citizens 2.0.44 build 4268 and Denizen 1.3.5 build 7316-DEV were used for that test.
 - No additional plugins or client mods are required.
 
+## State bridge
+
+Install the optional `citizens-recorder-states-<version>.jar` from the same
+release in `plugins/` to record the additional mobs and their poses. It requires
+Java 21+ and a compatible Paper server. Citizens and Denizen remain required.
+Restart the server after installing the bridge, then reload `recorder.dsc`.
+Fox, wolf and cat recordings from 1.1.0 can still use the legacy backend.
+
 ## Installation
 
 1. Download `recorder.dsc` from the release or repository.
@@ -22,7 +30,7 @@ To try it, run `/record start intro`, perform your actions, and run `/record sto
 | Command | Purpose |
 | --- | --- |
 | `/record start <name>` | Start capturing your actions. |
-| `/record startnpc <name>` | Record the selected spawned fox, wolf or cat NPC. |
+| `/record startnpc <name>` | Record a selected supported NPC. |
 | `/record stop` | Save the current recording. |
 | `/record cancel` | Discard the current recording. |
 | `/record play <name>` | Play once on the selected NPC. |
@@ -41,7 +49,7 @@ Names are case-insensitive and contain 1–32 letters, digits, underscores or hy
 
 ## Recording an animal NPC
 
-1. Select a spawned fox, wolf or cat with `/npc select <id>`.
+1. Select a spawned supported NPC with `/npc select <id>`.
 2. Run `/record startnpc fox_scene`.
 3. Move the NPC using Citizens navigation or another script. Change its poses while recording.
 4. Run `/record stop` to save.
@@ -49,7 +57,7 @@ Names are case-insensitive and contain 1–32 letters, digits, underscores or hy
 
 The recorder samples the selected NPC itself. Changing your selection after starting does not change the source. It saves the path relative to the source's initial position and facing, so the destination can start elsewhere. Stop competing navigation or AI on the playback NPC if it fights the recorded path.
 
-Animal recordings capture wolf and cat sitting, plus fox sitting, crouching and sleeping. Standing is represented by the absence of the corresponding pose. Fox poses use Minecraft's entity NBT fields, which are version-sensitive. Brief pounce, interested and faceplant flags are not captured. Natural AI can change poses between samples. Test on your server version before filming.
+Animal recordings capture wolf and cat sitting, plus fox sitting, crouching and sleeping. With the state bridge, sheep recordings also capture color and sheared state. Standing is represented by the absence of the corresponding pose. Fox poses use Minecraft's entity NBT fields, which are version-sensitive. The legacy backend does not capture brief pounce, interested or faceplant flags. Natural AI can change poses between samples. Test on your server version before filming.
 
 ## Permissions
 

@@ -1,9 +1,11 @@
-# Citizens Player Recorder 1.1.0
+# Citizens Player Recorder 1.2.0
 # Configuration is read when a recording or playback starts.
 cpr_settings:
     type: data
     max_seconds: 60
     randomize_loops: true
+    bridge_types:
+        - SHEEP
 
 cpr_command:
     type: command
@@ -68,8 +70,16 @@ cpr_command:
             - if !<[actor].is_spawned>:
                 - narrate "<&c>The selected NPC must be spawned."
                 - stop
-            - if <[actor].entity_type> !in FOX|WOLF|CAT:
-                - narrate "<&c>NPC recording currently supports foxes, wolves and cats."
+            - if <[actor].entity_type> !in FOX|WOLF|CAT && <[actor].entity_type> !in <script[cpr_settings].data_key[bridge_types]>:
+                - narrate "<&c>This NPC type is not supported."
+                - stop
+            - define backend legacy
+            - execute as_server "cprstate version" silent save:cpr_bridge
+            - if <entry[cpr_bridge].output.first||none> == CPRB1:
+                - if <[actor].entity_type> in <script[cpr_settings].data_key[bridge_types]>:
+                    - define backend bridge
+            - if <[backend]> == legacy && <[actor].entity_type> !in FOX|WOLF|CAT:
+                - narrate "<&c>Install CitizensRecorderStates to record this NPC type."
                 - stop
             - if <[actor].has_flag[cpr_capture_owner]>:
                 - narrate "<&c>This NPC is already being recorded."
@@ -80,7 +90,7 @@ cpr_command:
             - flag server cpr_reserved.<[name]>:<player.uuid>
             - flag player cpr_capture:npc
             - flag <[actor]> cpr_capture_owner:<player.uuid>
-            - run cpr_npc_capture_task def.name:<[name]> def.who:<player> def.actor:<[actor]> instantly
+            - run cpr_npc_capture_task def.name:<[name]> def.who:<player> def.actor:<[actor]> def.backend:<[backend]> instantly
             - narrate "<&a>Recording NPC <[actor].id> as <[name]>. Use /record stop to save."
             - stop
         - if <[sub]> == start:
@@ -161,6 +171,13 @@ cpr_command:
                 - stop
             - define name <[names].random>
         - if <[sub]> in play|loop|random:
+            - define backend <server.flag[cpr_records.<[name]>.state_backend]||legacy>
+            - if <[backend]> == bridge:
+                - execute as_server "cprstate read <[actor].uuid>" silent save:cpr_bridge
+                - if !<entry[cpr_bridge].output.first||none>.matches[regex:^CPR1_[A-Za-z0-9_-]+$]:
+                    - narrate "<&c>CitizensRecorderStates could not read this NPC. Check the bridge installation."
+                    - stop
+                - define bridge_original <entry[cpr_bridge].output.first>
             - if <[actor].has_flag[cpr_restore]>:
                 - inject cpr_restore_task
             - if <[actor].has_flag[cpr_assignment]>:
@@ -172,9 +189,12 @@ cpr_command:
             - if <[record_type]> == PLAYER:
                 - define original <[original].with[sneak].as[<[actor].is_sneaking>].with[equipment].as[<proc[cpr_equipment].context[<[actor]>]>]>
             - else:
-                - define original <[original].with[animal].as[<proc[cpr_animal_state].context[<[actor]>]>]>
+                - if <[backend]> == bridge:
+                    - define original <[original].with[bridge_state].as[<[bridge_original]>]>
+                - else:
+                    - define original <[original].with[animal].as[<proc[cpr_animal_state].context[<[actor]>]>]>
             - define assignment <map[name=<[name]>;loop=<[looping]>;speed=1;paused=false]>
-            - define assignment <[assignment].with[original].as[<[original]>]>
+            - define assignment <[assignment].with[original].as[<[original]>].with[state_backend].as[<[backend]>]>
             - flag <[actor]> cpr_assignment:<[assignment]>
             - run cpr_play_task def.actor:<[actor]> instantly
             - narrate "<&a>Started <[name]> on NPC <[actor].id>."
@@ -307,7 +327,7 @@ cpr_apply_animal_state:
 cpr_npc_capture_task:
     type: task
     debug: false
-    definitions: name|who|actor
+    definitions: name|who|actor|backend
     script:
         - define origin <[actor].location>
         - define angle <[origin].yaw.to_radians>
@@ -326,7 +346,14 @@ cpr_npc_capture_task:
             - define loc <[actor].location>
             - define pos <[loc].sub[<[origin]>].rotate_around_y[<[angle]>]>
             - define frame <map[pos=<[pos]>;yaw=<[loc].yaw.sub[<[origin].yaw>]>;pitch=<[loc].pitch>]>
-            - define state <proc[cpr_animal_state].context[<[actor]>]>
+            - if <[backend]> == bridge:
+                - execute as_server "cprstate read <[actor].uuid>" silent save:cpr_bridge
+                - define state <entry[cpr_bridge].output.first||none>
+                - if !<[state].matches[regex:^CPR1_[A-Za-z0-9_-]+$]>:
+                    - define valid false
+                    - while stop
+            - else:
+                - define state <proc[cpr_animal_state].context[<[actor]>]>
             - if <[state]> != <[previous]>:
                 - define frame <[frame].with[animal].as[<[state]>]>
                 - define previous <[state]>
@@ -339,6 +366,7 @@ cpr_npc_capture_task:
         - if <[save]> && !<[frames].is_empty>:
             - define record <map[count=<[frames].size>;author=<[who].name>;version=2;entity_type=<[entity_type]>]>
             - define record <[record].with[frames].as[<[frames]>]>
+            - define record <[record].with[state_backend].as[<[backend]>]>
             - flag server cpr_records.<[name]>:<[record]>
             - narrate "<&a>Saved <[name]> (<[frames].size.div[20]> seconds)." targets:<[who]>
         - else if <[who].is_online> && !<[valid]>:
@@ -448,8 +476,15 @@ cpr_play_task:
                 - define index <[next].mod[<[count]>].add[1]>
                 - define frame <[frames].get[<[index]>]>
                 - if <[frame].contains[animal]>:
-                    - define state <[frame].get[animal]>
-                    - inject cpr_apply_animal_state
+                    - if <[actor].flag[cpr_assignment.state_backend]||legacy> == bridge:
+                        - execute as_server "cprstate apply <[actor].uuid> <[frame].get[animal]>" silent save:cpr_apply
+                        - if <entry[cpr_apply].output.first||none> != CPROK:
+                            - debug error "Animal state bridge failed for NPC <[actor].id>."
+                            - inject cpr_release
+                            - stop
+                    - else:
+                        - define state <[frame].get[animal]>
+                        - inject cpr_apply_animal_state
                 - if <[frame].contains[equipment]>:
                     - define eq <[frame].get[equipment]>
                     - equip <[actor]> hand:<[eq].get[hand]> offhand:<[eq].get[offhand]> head:<[eq].get[head]> chest:<[eq].get[chest]> legs:<[eq].get[legs]> boots:<[eq].get[boots]>
@@ -506,7 +541,9 @@ cpr_restore_task:
         - define original <[actor].flag[cpr_restore]>
         - walk <[actor]> stop
         - teleport <[actor]> <[original].get[base]>
-        - if <[original].contains[animal]>:
+        - if <[original].contains[bridge_state]>:
+            - execute as_server "cprstate apply <[actor].uuid> <[original].get[bridge_state]>" silent
+        - else if <[original].contains[animal]>:
             - define state <[original].get[animal]>
             - inject cpr_apply_animal_state
         - else:

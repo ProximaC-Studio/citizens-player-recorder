@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.2.0
+
+- Add sheep color and sheared-state recording via the optional Paper state bridge.
+- Add the state bridge and retain legacy recording support.
+
 ## 1.1.0
 
 - Add `/record startnpc` for selected fox, wolf and cat NPCs.
