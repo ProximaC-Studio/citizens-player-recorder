@@ -1,6 +1,6 @@
 # Citizens Player Recorder
 
-Record a player's movement and visible actions with Denizen, then replay them on player-type Citizens NPCs. Each NPC uses its own starting position and facing direction. Multiple NPCs can play the same recording independently.
+Record player actions or selected animal NPCs with Denizen, then replay them on Citizens NPCs. Each NPC uses its own starting position and facing direction. Multiple NPCs can play recordings independently.
 
 ## Requirements
 
@@ -22,6 +22,7 @@ To try it, run `/record start intro`, perform your actions, and run `/record sto
 | Command | Purpose |
 | --- | --- |
 | `/record start <name>` | Start capturing your actions. |
+| `/record startnpc <name>` | Record the selected spawned fox, wolf or cat NPC. |
 | `/record stop` | Save the current recording. |
 | `/record cancel` | Discard the current recording. |
 | `/record play <name>` | Play once on the selected NPC. |
@@ -37,6 +38,18 @@ To try it, run `/record start intro`, perform your actions, and run `/record sto
 | `/record help` | Show command help. |
 
 Names are case-insensitive and contain 1–32 letters, digits, underscores or hyphens. Existing names cannot be overwritten. Use `delete` first to replace a recording. Commands require a player; `stopall` and management commands are available in game.
+
+## Recording an animal NPC
+
+1. Select a spawned fox, wolf or cat with `/npc select <id>`.
+2. Run `/record startnpc fox_scene`.
+3. Move the NPC using Citizens navigation or another script. Change its poses while recording.
+4. Run `/record stop` to save.
+5. Select another NPC of the **same type** and run `/record play fox_scene` or `/record loop fox_scene`.
+
+The recorder samples the selected NPC itself. Changing your selection after starting does not change the source. It saves the path relative to the source's initial position and facing, so the destination can start elsewhere. Stop competing navigation or AI on the playback NPC if it fights the recorded path.
+
+Animal recordings capture wolf and cat sitting, plus fox sitting, crouching and sleeping. Standing is represented by the absence of the corresponding pose. Fox poses use Minecraft's entity NBT fields, which are version-sensitive. Brief pounce, interested and faceplant flags are not captured. Natural AI can change poses between samples. Test on your server version before filming.
 
 ## Permissions
 
@@ -60,7 +73,7 @@ Recordings are stored as permanent Denizen server flags under `cpr_records`. NPC
 
 Looping assignments resume when their NPC becomes available after a restart or chunk unload. One-shot playback ends on despawn or reload. Stopping returns the NPC to its original location and restores its equipment, sneak state and lookclose setting. Restoration waits until the NPC spawns if necessary. Starting playback stops current walking and disables lookclose. Other scripts or traits that move the NPC can still interfere, so disable those while using the recorder.
 
-In other Denizen scripts, saved data can be read with `<server.flag[cpr_records.intro]>` and frames with `<server.flag[cpr_records.intro].get[frames]>`. Each frame is a MapTag with position, relative yaw, pitch, sneak, sprint and ground state. Equipment and swing keys appear when they change or occur. The format is versioned with the record's `version` key.
+In other Denizen scripts, saved data can be read with `<server.flag[cpr_records.intro]>` and frames with `<server.flag[cpr_records.intro].get[frames]>`. Version 2 animal recordings also include an `entity_type` and optional `animal` state changes in each frame. Older player recordings remain supported. Each frame is a MapTag with position, relative yaw, pitch, sneak, sprint and ground state. Equipment and swing keys appear when they change or occur. The format is versioned with the record's `version` key.
 
 ## What is captured
 
@@ -74,7 +87,7 @@ Playback interpolates position and view rotation at slower speeds. At faster spe
 
 ### Limitations
 
-Citizens player NPCs do not expose every player animation or a separate, reliably scriptable body/head rotation. View yaw and pitch drive NPC facing. Sprint and ground state are captured for context; movement follows the recorded path and does not guarantee a distinct sprint or jump animation. Jumps use vertical movement. Item changes alter NPC equipment without consuming items. Block edits, damage, interaction effects, inventory transfers, eating, bow firing, swimming and other gameplay effects are not replayed. Rapid actions within one tick can coalesce. Playback teleports the NPC along the path and does not perform collision avoidance.
+For player recordings, Citizens player NPCs do not expose every player animation or a separate, reliably scriptable body/head rotation. View yaw and pitch drive NPC facing. Sprint and ground state are captured for context; movement follows the recorded path and does not guarantee a distinct sprint or jump animation. Jumps use vertical movement. Item changes alter NPC equipment without consuming items. Block edits, damage, interaction effects, inventory transfers, eating, bow firing, swimming and other gameplay effects are not replayed. Rapid actions within one tick can coalesce. Playback teleports the NPC along the path and does not perform collision avoidance.
 
 Recording ends and is discarded on disconnect or world change. A script reload discards active captures. Server lag changes the real-time duration of tick-based recordings. Check performance with your actual NPC count before using 20–50 simultaneous loops.
 
@@ -83,7 +96,7 @@ Recording ends and is discarded on disconnect or world change. A script reload d
 - **Unknown command** — Check the file extension, script directory and Denizen reload output. Check for another plugin registering `/record`.
 - **No selected NPC** — Run `/npc select <id>` and ensure it is a spawned player-type NPC before starting playback.
 - **NPC looks elsewhere or moves unexpectedly** — Disable competing Citizens traits, navigation or scripts. Stop and restart playback.
-- **No visible equipment or swings** — Confirm the NPC is player-type and test with another client. Citizens and client versions can affect rendering.
+- **No visible equipment or swings** — Confirm the NPC type matches the recording and test with another client. Citizens and client versions can affect rendering.
 - **Missing recording after a crash** — Check Denizen's saved flags and backups. Normal persistence depends on server saves.
 
 ## References

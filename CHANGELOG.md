@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.1.0
+
+- Add `/record startnpc` for selected fox, wolf and cat NPCs.
+- Replay movement and supported animal poses on NPCs of the same type.
+- Keep existing player recordings compatible and filter random playback by NPC type.
+
 ## 1.0.1
 
 - Fix player NPC validation by checking the Citizens entity type. Denizen's `type` tag returned `NPC` for player NPCs.
