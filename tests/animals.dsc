@@ -31,7 +31,8 @@ cpr_animal_smoke:
         - define assignment <[assignment].with[original].as[<[original]>]>
         - flag <[actor]> cpr_assignment:<[assignment]>
         - run cpr_play_task def.actor:<[actor]> instantly
-        - wait 5t
+        # Loop playback may be staggered by up to 20 ticks.
+        - wait 25t
         - if !<[actor].has_flag[cpr_live]> || <proc[cpr_animal_state].context[<[actor]>].get[sitting]>:
             - define passed false
         - inject cpr_release
