@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.10.0
+
+- Add pig saddle state recording and playback.
+
 ## 1.9.0
 
 - Add polar bear standing state recording and playback.

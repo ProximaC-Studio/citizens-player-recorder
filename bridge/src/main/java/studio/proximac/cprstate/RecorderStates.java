@@ -197,6 +197,9 @@ public final class RecorderStates extends JavaPlugin {
         else if (entity instanceof PolarBear bear) {
             put(state, "standing", bear.isStanding());
         }
+        else if (entity instanceof Pig pig) {
+            put(state, "saddle", pig.hasSaddle());
+        }
         else {
             throw new IllegalArgumentException("unsupported entity");
         }
@@ -276,6 +279,10 @@ public final class RecorderStates extends JavaPlugin {
         else if (entity instanceof PolarBear bear) {
             boolean standing = bool(state, "standing");
             if (bear.isStanding() != standing) bear.setStanding(standing);
+        }
+        else if (entity instanceof Pig pig) {
+            boolean saddle = bool(state, "saddle");
+            if (pig.hasSaddle() != saddle) pig.setSaddle(saddle);
         }
         else {
             throw new IllegalArgumentException("unsupported entity");

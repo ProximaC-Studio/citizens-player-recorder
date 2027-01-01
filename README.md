@@ -87,6 +87,10 @@ Animal recordings capture wolf and cat sitting, plus fox sitting, crouching and 
 
 - Polar bear standing state.
 
+## Additional bridge states
+
+- Pig saddle state.
+
 ## Permissions
 
 | Permission | Access |
