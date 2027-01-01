@@ -71,6 +71,10 @@ Animal recordings capture wolf and cat sitting, plus fox sitting, crouching and 
 
 - Panda sitting, rolling, sneezing, lying on its back and eating.
 
+## Additional bridge states
+
+- Bee anger, stung and nectar states; flight follows the recorded path.
+
 ## Permissions
 
 | Permission | Access |

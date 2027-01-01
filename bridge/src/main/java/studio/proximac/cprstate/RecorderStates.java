@@ -139,6 +139,11 @@ public final class RecorderStates extends JavaPlugin {
             put(state, "on_back", panda.isOnBack());
             put(state, "eating", panda.isEating());
         }
+        else if (entity instanceof Bee bee) {
+            put(state, "anger", bee.getAnger());
+            put(state, "stung", bee.hasStung());
+            put(state, "nectar", bee.hasNectar());
+        }
         else {
             throw new IllegalArgumentException("unsupported entity");
         }
@@ -178,6 +183,14 @@ public final class RecorderStates extends JavaPlugin {
             if (panda.isSneezing() != sneezing) panda.setSneezing(sneezing);
             if (panda.isOnBack() != back) panda.setOnBack(back);
             if (panda.isEating() != eating) panda.setEating(eating);
+        }
+        else if (entity instanceof Bee bee) {
+            int anger = Integer.parseInt(state.get("anger"));
+            if (anger < 0 || anger > 1000000) throw new IllegalArgumentException("anger");
+            boolean stung = bool(state, "stung"), nectar = bool(state, "nectar");
+            bee.setAnger(anger);
+            if (bee.hasStung() != stung) bee.setHasStung(stung);
+            if (bee.hasNectar() != nectar) bee.setHasNectar(nectar);
         }
         else {
             throw new IllegalArgumentException("unsupported entity");
