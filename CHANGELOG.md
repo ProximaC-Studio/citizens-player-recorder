@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.4.0
+
+- Add parrot color and sitting recording and playback.
+
 ## 1.3.0
 
 - Add horse color, style, saddle, rearing and eating recording and playback.

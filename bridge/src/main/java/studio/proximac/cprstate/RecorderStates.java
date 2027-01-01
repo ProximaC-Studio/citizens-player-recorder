@@ -128,6 +128,10 @@ public final class RecorderStates extends JavaPlugin {
             put(state, "rearing", horse.isRearing());
             put(state, "eating", horse.isEating());
         }
+        else if (entity instanceof Parrot parrot) {
+            put(state, "color", parrot.getVariant().name());
+            put(state, "sitting", parrot.isSitting());
+        }
         else {
             throw new IllegalArgumentException("unsupported entity");
         }
@@ -152,6 +156,12 @@ public final class RecorderStates extends JavaPlugin {
             }
             if (horse.isRearing() != rearing) horse.setRearing(rearing);
             if (horse.isEating() != eating) horse.setEating(eating);
+        }
+        else if (entity instanceof Parrot parrot) {
+            Parrot.Variant color = Parrot.Variant.valueOf(state.get("color"));
+            boolean sitting = bool(state, "sitting");
+            parrot.setVariant(color);
+            if (parrot.isSitting() != sitting) parrot.setSitting(sitting);
         }
         else {
             throw new IllegalArgumentException("unsupported entity");

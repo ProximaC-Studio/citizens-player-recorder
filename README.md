@@ -63,6 +63,10 @@ Animal recordings capture wolf and cat sitting, plus fox sitting, crouching and 
 
 - Horse color, style, saddle, rearing and eating.
 
+## Additional bridge states
+
+- Parrot color and sitting.
+
 ## Permissions
 
 | Permission | Access |
