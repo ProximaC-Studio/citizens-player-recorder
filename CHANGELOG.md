@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.11.0
+
+- Add camel sitting and dashing states recording and playback.
+
 ## 1.10.0
 
 - Add pig saddle state recording and playback.

@@ -91,6 +91,10 @@ Animal recordings capture wolf and cat sitting, plus fox sitting, crouching and 
 
 - Pig saddle state.
 
+## Additional bridge states
+
+- Camel sitting and dashing states.
+
 ## Permissions
 
 | Permission | Access |
