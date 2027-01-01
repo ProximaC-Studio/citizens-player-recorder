@@ -59,6 +59,10 @@ The recorder samples the selected NPC itself. Changing your selection after star
 
 Animal recordings capture wolf and cat sitting, plus fox sitting, crouching and sleeping. With the state bridge, sheep recordings also capture color and sheared state. Standing is represented by the absence of the corresponding pose. Fox poses use Minecraft's entity NBT fields, which are version-sensitive. The legacy backend does not capture brief pounce, interested or faceplant flags. Natural AI can change poses between samples. Test on your server version before filming.
 
+## Additional bridge states
+
+- Horse color, style, saddle, rearing and eating.
+
 ## Permissions
 
 | Permission | Access |

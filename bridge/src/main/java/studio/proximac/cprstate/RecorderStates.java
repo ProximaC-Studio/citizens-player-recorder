@@ -15,7 +15,10 @@ import org.bukkit.command.Command;
 import org.bukkit.command.CommandSender;
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.Player;
-import org.bukkit.entity.Sheep;
+import org.bukkit.Material;
+import org.bukkit.entity.*;
+import org.bukkit.inventory.EquipmentSlot;
+import org.bukkit.inventory.ItemStack;
 import org.bukkit.plugin.java.JavaPlugin;
 
 public final class RecorderStates extends JavaPlugin {
@@ -118,6 +121,13 @@ public final class RecorderStates extends JavaPlugin {
             put(state, "color", sheep.getColor().name());
             put(state, "sheared", sheep.isSheared());
         }
+        else if (entity instanceof Horse horse) {
+            put(state, "color", horse.getColor().name());
+            put(state, "style", horse.getStyle().name());
+            put(state, "saddle", horse.getInventory().getSaddle() != null);
+            put(state, "rearing", horse.isRearing());
+            put(state, "eating", horse.isEating());
+        }
         else {
             throw new IllegalArgumentException("unsupported entity");
         }
@@ -130,6 +140,18 @@ public final class RecorderStates extends JavaPlugin {
             boolean sheared = bool(state, "sheared");
             sheep.setColor(color);
             sheep.setSheared(sheared);
+        }
+        else if (entity instanceof Horse horse) {
+            Horse.Color color = Horse.Color.valueOf(state.get("color"));
+            Horse.Style style = Horse.Style.valueOf(state.get("style"));
+            boolean saddle = bool(state, "saddle"), rearing = bool(state, "rearing"), eating = bool(state, "eating");
+            horse.setColor(color);
+            horse.setStyle(style);
+            if ((horse.getInventory().getSaddle() != null) != saddle) {
+                horse.getInventory().setSaddle(saddle ? new ItemStack(Material.SADDLE) : null);
+            }
+            if (horse.isRearing() != rearing) horse.setRearing(rearing);
+            if (horse.isEating() != eating) horse.setEating(eating);
         }
         else {
             throw new IllegalArgumentException("unsupported entity");

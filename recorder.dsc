@@ -6,6 +6,7 @@ cpr_settings:
     randomize_loops: true
     bridge_types:
         - SHEEP
+        - HORSE
 
 cpr_command:
     type: command

@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.3.0
+
+- Add horse color, style, saddle, rearing and eating recording and playback.
+
 ## 1.2.0
 
 - Add sheep color and sheared-state recording via the optional Paper state bridge.
